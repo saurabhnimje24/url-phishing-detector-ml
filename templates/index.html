@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}PhishGuard — AI-Powered Phishing URL Detector{% endblock %}
+
+{% block content %}
+<!-- ══════════════════════════════════════════════════════════════════════════
+     HERO SECTION
+     ══════════════════════════════════════════════════════════════════════════ -->
+<section class="hero-section">
+  <div class="container text-center position-relative" style="z-index:1">
+
+    <!-- Badge -->
+    <div class="hero-badge">
+      <span style="width:8px;height:8px;background:var(--accent-cyan);border-radius:50%;display:inline-block"></span>
+      AI-Powered Threat Detection
+    </div>
+
+    <!-- Title -->
+    <h1 class="hero-title animate-in">
+      Detect Phishing URLs<br/>
+      <span class="gradient-text">Before They Strike</span>
+    </h1>
+
+    <p class="hero-subtitle animate-in-delay-1">
+      Analyse any URL in milliseconds using our ensemble machine learning model
+      trained on 30+ cybersecurity features. Protect yourself before clicking.
+    </p>
+
+    <!-- Model not-ready warning -->
+    {% if not model_ready %}
+    <div class="model-not-ready-banner text-start mx-auto mb-4" style="max-width:720px">
+      ⚡ <span>
+        Model not loaded — run
+        <code>python ml/trainer.py</code>
+        first to train the model, then refresh.
+      </span>
+    </div>
+    {% endif %}
+
+    <!-- ── URL Input Form ────────────────────────────────────────────── -->
+    <div class="url-input-wrapper animate-in-delay-2">
+      <form id="url-scan-form" action="{{ url_for('predict') }}" method="POST">
+        <div class="url-input-form">
+          <input
+            id="url-input"
+            type="text"
+            name="url"
+            class="url-input form-control"
+            placeholder="https://example.com/path?query=value"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="URL to scan"
+            {% if not model_ready %}disabled{% endif %}
+          />
+          <button
+            id="scan-btn"
+            type="submit"
+            class="btn-scan"
+            {% if not model_ready %}disabled{% endif %}
+            aria-label="Scan URL"
+          >
+            <span class="btn-icon">🔍 Scan URL</span>
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Hint text -->
+      <p class="text-muted mt-2" style="font-size:0.8rem">
+        Paste any URL — we'll analyse it instantly. No data is stored.
+      </p>
+    </div>
+
+    <!-- ── Stats Bar ─────────────────────────────────────────────────── -->
+    <div class="stats-bar animate-in-delay-3">
+      <div class="stat-item">
+        <span class="stat-value" id="stat-accuracy">97.2%</span>
+        <span class="stat-label">Model Accuracy</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">33</span>
+        <span class="stat-label">Features Analysed</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">&lt;10ms</span>
+        <span class="stat-label">Inference Speed</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">2</span>
+        <span class="stat-label">ML Models (Ensemble)</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     HOW IT WORKS
+     ══════════════════════════════════════════════════════════════════════════ -->
+<section class="py-5">
+  <div class="container">
+
+    <div class="section-title">How PhishGuard Works</div>
+
+    <div class="feature-grid">
+      <!-- Card 1 -->
+      <div class="feature-card animate-in">
+        <div class="feature-icon">🔗</div>
+        <h5 style="font-size:0.95rem;margin-bottom:0.5rem">URL Parsing</h5>
+        <p class="text-secondary" style="font-size:0.85rem;margin:0">
+          Decomposes the URL into scheme, domain, subdomain, path, query and fragment components.
+        </p>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="feature-card animate-in-delay-1">
+        <div class="feature-icon">🔬</div>
+        <h5 style="font-size:0.95rem;margin-bottom:0.5rem">Feature Extraction</h5>
+        <p class="text-secondary" style="font-size:0.85rem;margin:0">
+          Computes 33 lexical, structural, entropy, and brand-abuse signals from the URL.
+        </p>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="feature-card animate-in-delay-2">
+        <div class="feature-icon">🤖</div>
+        <h5 style="font-size:0.95rem;margin-bottom:0.5rem">Ensemble Prediction</h5>
+        <p class="text-secondary" style="font-size:0.85rem;margin:0">
+          Random Forest + Gradient Boosting vote together for a robust phishing probability.
+        </p>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="feature-card animate-in-delay-3">
+        <div class="feature-icon">📊</div>
+        <h5 style="font-size:0.95rem;margin-bottom:0.5rem">Risk Verdict</h5>
+        <p class="text-secondary" style="font-size:0.85rem;margin:0">
+          Returns a confidence score, risk level, and the top indicators driving the verdict.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     QUICK EXAMPLES
+     ══════════════════════════════════════════════════════════════════════════ -->
+<section class="py-4 pb-5">
+  <div class="container">
+    <div class="section-title">Try These Examples</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% set examples = [
+        ("https://www.google.com", "success"),
+        ("http://paypa1-secure-login.tk/verify?token=abc123", "danger"),
+        ("https://github.com/user/repo", "success"),
+        ("http://192.168.1.254/account/confirm", "danger"),
+        ("https://amazon.com/products", "success"),
+        ("http://secure-microsoft-support.online/update", "danger"),
+      ] %}
+      {% for url, cls in examples %}
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm d-flex align-items-center gap-1"
+        onclick="document.getElementById('url-input').value = '{{ url }}'"
+        style="font-family:var(--font-mono);font-size:0.78rem;border-left:3px solid var(--accent-{{ cls }})"
+      >
+        {% if cls == 'success' %}🟢{% else %}🔴{% endif %}
+        {{ url[:50] }}{% if url|length > 50 %}…{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

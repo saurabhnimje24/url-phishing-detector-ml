@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Batch URL Scan — PhishGuard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+  <!-- Header -->
+  <div class="mb-5 animate-in">
+    <div class="hero-badge" style="margin-bottom:1rem">
+      <i class="bi bi-table"></i> Batch Mode
+    </div>
+    <h1 style="font-size:2.2rem;font-weight:800;letter-spacing:-0.03em" class="mb-2">
+      Bulk URL <span class="gradient-text">Threat Scan</span>
+    </h1>
+    <p class="text-secondary" style="max-width:560px">
+      Upload a CSV file with a <code>url</code> column and get instant phishing
+      predictions for up to 500 URLs at once.
+    </p>
+  </div>
+
+  {% if not model_ready %}
+  <div class="model-not-ready-banner mb-4">
+    ⚡ Model not loaded — run <code>python ml/trainer.py</code> first.
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- Left: Upload panel -->
+    <div class="col-lg-5">
+
+      <!-- Drop zone -->
+      <div id="drop-zone" class="drop-zone mb-3" role="button" tabindex="0"
+           aria-label="Drag and drop CSV file here or click to browse">
+        <span class="drop-zone-icon">📂</span>
+        <h5 style="font-weight:700;margin-bottom:0.5rem">Drop your CSV here</h5>
+        <p class="text-secondary" style="font-size:0.88rem;margin:0">
+          or <span style="color:var(--accent-cyan);text-decoration:underline">click to browse</span>
+        </p>
+        <input id="csv-file-input" type="file" accept=".csv" class="d-none" aria-hidden="true" />
+      </div>
+
+      <!-- Requirements -->
+      <div class="glass-card">
+        <div class="glass-card-inner py-3 px-3">
+          <p class="section-title">CSV Requirements</p>
+          <ul class="text-secondary" style="font-size:0.85rem;padding-left:1.25rem;margin:0">
+            <li>Must contain a <code>url</code> column (header row required)</li>
+            <li>Maximum <strong>500 URLs</strong> per file</li>
+            <li>File size limit: <strong>5 MB</strong></li>
+            <li>UTF-8 encoding recommended</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Sample CSV download -->
+      <div class="mt-3">
+        <button class="btn btn-outline-cyan btn-sm w-100"
+                onclick="downloadSampleCSV()">
+          ⬇ Download Sample CSV
+        </button>
+      </div>
+
+      <!-- Progress indicator -->
+      <div id="upload-progress" class="mt-3" style="display:none">
+        <div class="d-flex align-items-center gap-2 text-secondary" style="font-size:0.85rem">
+          <div class="spinner-border spinner-border-sm" style="color:var(--accent-cyan)"></div>
+          Analysing… this may take a moment for large files.
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Results area -->
+    <div class="col-lg-7">
+      <div id="batch-results">
+        <div class="glass-card">
+          <div class="glass-card-inner text-center py-5">
+            <p style="font-size:3rem;margin-bottom:0.5rem">📊</p>
+            <h5 class="text-secondary" style="font-weight:500">Results will appear here</h5>
+            <p class="text-muted" style="font-size:0.85rem">
+              Upload a CSV file to begin batch scanning.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── API snippet ─────────────────────────────────────────────────── -->
+  <div class="mt-5 animate-in-delay-2">
+    <div class="section-title">Use the REST API</div>
+    <div class="glass-card">
+      <div class="glass-card-inner">
+        <p class="text-secondary mb-2" style="font-size:0.88rem">
+          Integrate PhishGuard into your own tools via the JSON REST API:
+        </p>
+        <pre>
+# Single URL check
+curl -X POST http://localhost:5000/api/predict \
+     -H "Content-Type: application/json" \
+     -d '{"url": "http://paypa1-login.tk/verify"}'
+
+# Batch CSV check
+curl -X POST http://localhost:5000/api/batch \
+     -F "file=@urls.csv"</pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    window.initBatchPage();
+  });
+
+  function downloadSampleCSV() {
+    const sample = [
+      "url",
+      "https://www.google.com",
+      "http://paypa1-secure-login.tk/verify?token=abc123",
+      "https://github.com/user/repository",
+      "http://192.168.1.254/account/confirm",
+      "https://amazon.com/products/item",
+      "http://secure-microsoft-update.online/signin",
+    ].join("\n");
+
+    const blob = new Blob([sample], { type: "text/csv" });
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement("a"), {
+      href: url, download: "sample_urls.csv",
+    });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+</script>
+{% endblock %}

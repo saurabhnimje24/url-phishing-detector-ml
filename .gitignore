@@ -1,0 +1,63 @@
+# =============================================================================
+# Phishing URL Detection System — .gitignore
+# =============================================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+*.pyo
+
+# Virtual Environments
+venv/
+.venv/
+env/
+.env
+ENV/
+
+# ML Artifacts (large binary files — use Git LFS or regenerate)
+ml/model_artifacts/*.joblib
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+logs/
+*.log
+
+# Flask session
+flask_session/
+
+# Testing
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+notebooks/
+
+# Data (raw datasets may be large — add selectively)
+data/raw/*.csv
+data/raw/*.zip
+
+# Secrets
+.env
+*.pem
+*.key

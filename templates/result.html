@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}{{ result.risk_icon }} {{ result.label }} — PhishGuard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+  <!-- ── Breadcrumb ──────────────────────────────────────────────────── -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb" style="background:transparent;font-size:0.85rem">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none" style="color:var(--accent-cyan)">Home</a></li>
+      <li class="breadcrumb-item active text-muted" aria-current="page">Scan Result</li>
+    </ol>
+  </nav>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       RESULT HERO
+       ════════════════════════════════════════════════════════════════════ -->
+  <div class="result-hero scan-effect mb-5">
+
+    <!-- Risk badge -->
+    <div class="result-badge {{ result.risk_color }} animate-in mb-3">
+      {{ result.risk_icon }} {{ result.risk_level }}
+    </div>
+
+    <!-- Threat gauge -->
+    <div class="threat-meter-wrapper animate-in-delay-1">
+      <canvas id="threat-gauge" width="220" height="220" aria-label="Threat confidence gauge" role="img"></canvas>
+      <div class="threat-meter-value risk-{{ result.risk_color }}">
+        <span class="threat-pct">{{ "%.0f"|format(result.confidence * 100) }}%</span>
+        <span class="threat-label">Phishing Prob.</span>
+      </div>
+    </div>
+
+    <!-- URL display -->
+    <div class="d-flex align-items-center justify-content-center gap-2 mt-3 animate-in-delay-2">
+      <code style="font-size:0.9rem;max-width:600px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block">
+        {{ result.url }}
+      </code>
+      <button id="copy-url-btn"
+              class="btn btn-ghost btn-sm"
+              onclick="copyToClipboard('{{ result.url }}')"
+              data-bs-toggle="tooltip" title="Copy URL"
+              style="flex-shrink:0">
+        📋 Copy
+      </button>
+    </div>
+
+    <!-- Confidence bar -->
+    <div style="max-width:420px;margin:1.25rem auto 0" class="animate-in-delay-3">
+      <div class="d-flex justify-content-between mb-1" style="font-size:0.8rem;color:var(--text-muted)">
+        <span>Confidence</span>
+        <span class="mono">{{ "%.1f"|format(result.confidence * 100) }}%</span>
+      </div>
+      <div class="conf-bar">
+        <div class="conf-bar-fill {{ result.risk_color }}"
+             data-width="{{ "%.1f"|format(result.confidence * 100) }}%"
+             style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       MAIN CONTENT — TWO COLUMNS
+       ════════════════════════════════════════════════════════════════════ -->
+  <div class="row g-4">
+
+    <!-- Left column: Top indicators + Feature radar -->
+    <div class="col-lg-5">
+
+      <!-- Top Threat Indicators -->
+      <div class="section-title animate-in">Top Indicators</div>
+
+      {% if result.top_indicators %}
+        <div class="d-flex flex-column gap-2 mb-4">
+          {% for ind in result.top_indicators %}
+          <div class="indicator-card {{ 'safe' if ind.is_safe else 'suspicious' }} animate-in"
+               style="animation-delay: {{ loop.index0 * 60 }}ms">
+            <span class="indicator-icon">{{ '✅' if ind.is_safe else '🚨' }}</span>
+            <div>
+              <p style="font-weight:600;font-size:0.9rem;margin:0">{{ ind.name }}</p>
+              <p class="text-secondary" style="font-size:0.82rem;margin:0">{{ ind.description }}</p>
+              <p class="mono" style="font-size:0.8rem;color:var(--accent-cyan);margin:2px 0 0">
+                Value: {{ ind.value }}
+              </p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted" style="font-size:0.9rem">No strong indicators found.</p>
+      {% endif %}
+
+      <!-- Radar chart -->
+      <div class="glass-card animate-in-delay-2 mt-3">
+        <div class="glass-card-inner">
+          <p class="section-title">Feature Radar</p>
+          <canvas id="feature-radar" height="260" aria-label="Feature radar chart" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column: Full feature breakdown table -->
+    <div class="col-lg-7">
+      <div class="section-title animate-in">Full Feature Breakdown</div>
+
+      <div class="glass-card animate-in-delay-1">
+        <div class="glass-card-inner p-0" style="overflow-x:auto">
+          <table class="feature-table table mb-0">
+            <thead>
+              <tr>
+                <th style="padding:1rem">Feature</th>
+                <th style="padding:1rem">Value</th>
+                <th style="padding:1rem">Category</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set categories = {
+                'url_length':                'Lexical',
+                'domain_length':             'Lexical',
+                'subdomain_length':          'Lexical',
+                'path_length':               'Lexical',
+                'query_length':              'Lexical',
+                'num_dots_url':              'Lexical',
+                'num_dots_domain':           'Lexical',
+                'num_hyphens_url':           'Lexical',
+                'num_hyphens_domain':        'Lexical',
+                'num_underscores_url':       'Lexical',
+                'num_digits_url':            'Lexical',
+                'num_digits_domain':         'Lexical',
+                'num_special_chars_url':     'Lexical',
+                'num_slashes_path':          'Structural',
+                'path_depth':               'Structural',
+                'num_query_params':          'Structural',
+                'uses_https':               'Security',
+                'has_ip_address':            'Security',
+                'has_port':                  'Security',
+                'port_number':               'Security',
+                'has_at_symbol':             'Security',
+                'has_double_slash_redirect': 'Obfuscation',
+                'has_hex_encoding':          'Obfuscation',
+                'has_fragment':              'Structural',
+                'url_entropy':               'Entropy',
+                'domain_entropy':            'Entropy',
+                'path_entropy':              'Entropy',
+                'num_phishing_keywords_url': 'Brand Abuse',
+                'num_phishing_keywords_domain':'Brand Abuse',
+                'has_suspicious_tld':        'Brand Abuse',
+                'digit_to_letter_ratio':     'Statistical',
+                'uppercase_ratio':           'Statistical',
+                'special_to_total_ratio':    'Statistical',
+              } %}
+
+              {% set cat_colours = {
+                'Lexical':      '#00d4ff',
+                'Structural':   '#7c3aed',
+                'Security':     '#ef4444',
+                'Obfuscation':  '#ec4899',
+                'Entropy':      '#f59e0b',
+                'Brand Abuse':  '#f97316',
+                'Statistical':  '#10b981',
+              } %}
+
+              {% for feat_name, value in result.features.items() %}
+              <tr>
+                <td style="padding:0.65rem 1rem">
+                  {{ feat_name.replace('_', ' ').title() }}
+                </td>
+                <td style="padding:0.65rem 1rem">
+                  <span class="feat-value">
+                    {% if value == value|int %}{{ value|int }}{% else %}{{ "%.4f"|format(value) }}{% endif %}
+                  </span>
+                </td>
+                <td style="padding:0.65rem 1rem">
+                  {% set cat = categories.get(feat_name, 'Other') %}
+                  <span style="font-size:0.75rem;padding:2px 8px;border-radius:100px;
+                                background:{{ cat_colours.get(cat, '#64748b') }}22;
+                                color:{{ cat_colours.get(cat, '#94a3b8') }};
+                                border:1px solid {{ cat_colours.get(cat, '#64748b') }}44">
+                    {{ cat }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Action buttons ─────────────────────────────────────────────── -->
+  <div class="d-flex justify-content-center gap-3 mt-5 flex-wrap animate-in-delay-4">
+    <a href="{{ url_for('index') }}" class="btn btn-scan" style="min-height:46px;font-size:0.95rem">
+      🔍 Scan Another URL
+    </a>
+    <a href="{{ url_for('history') }}" class="btn btn-ghost" style="min-height:46px">
+      <i class="bi bi-clock-history me-1"></i> View History
+    </a>
+    <a href="{{ url_for('batch') }}" class="btn btn-outline-cyan" style="min-height:46px">
+      <i class="bi bi-table me-1"></i> Batch Scan
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Pass Python data to JS
+  document.addEventListener("DOMContentLoaded", function () {
+    const confidence = {{ result.confidence }};
+    const riskColor  = "{{ result.risk_color }}";
+    const features   = {{ result.features | tojson }};
+    window.initResultPage(confidence, riskColor, features);
+  });
+</script>
+{% endblock %}

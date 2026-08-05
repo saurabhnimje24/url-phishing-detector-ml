@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Scan History — PhishGuard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-5 flex-wrap gap-3 animate-in">
+    <div>
+      <div class="hero-badge" style="margin-bottom:0.75rem">
+        <i class="bi bi-clock-history"></i> History
+      </div>
+      <h1 style="font-size:2rem;font-weight:800;letter-spacing:-0.03em">
+        Scan <span class="gradient-text">History</span>
+      </h1>
+      <p class="text-secondary" style="font-size:0.9rem;margin:0">
+        Your recent URL scans from this session (stored locally — never sent to a server).
+      </p>
+    </div>
+
+    {% if history %}
+    <form action="{{ url_for('clear_history') }}" method="POST">
+      <button type="submit" class="btn btn-ghost btn-sm"
+              onclick="return confirm('Clear all history?')">
+        🗑 Clear History
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if not history %}
+  <!-- Empty state -->
+  <div class="glass-card animate-in">
+    <div class="glass-card-inner text-center py-5">
+      <p style="font-size:3rem;margin-bottom:0.75rem">📭</p>
+      <h5 class="text-secondary fw-500">No scans yet</h5>
+      <p class="text-muted" style="font-size:0.88rem">
+        Go back to the home page and scan your first URL.
+      </p>
+      <a href="{{ url_for('index') }}" class="btn btn-scan mt-3" style="min-height:42px;font-size:0.9rem">
+        🔍 Scan a URL
+      </a>
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Summary stats -->
+  <div class="row g-3 mb-4 animate-in-delay-1">
+    {% set phishing_count = history | selectattr('is_phishing') | list | length %}
+    {% set total = history | length %}
+    {% set legit_count = total - phishing_count %}
+
+    <div class="col-sm-4">
+      <div class="metric-card">
+        <div class="metric-value">{{ total }}</div>
+        <div class="metric-label">Total Scanned</div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="metric-card">
+        <div class="metric-value" style="color:var(--accent-red)">{{ phishing_count }}</div>
+        <div class="metric-label">Phishing Detected</div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="metric-card">
+        <div class="metric-value" style="color:var(--accent-green)">{{ legit_count }}</div>
+        <div class="metric-label">Legitimate</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History table -->
+  <div class="glass-card animate-in-delay-2">
+    <div class="glass-card-inner p-0" style="overflow-x:auto">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th style="padding-left:1.25rem">#</th>
+            <th>URL</th>
+            <th>Risk Level</th>
+            <th>Confidence</th>
+            <th>Checked At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history %}
+          <tr>
+            <td style="padding-left:1.25rem;color:var(--text-muted);font-size:0.82rem">
+              {{ loop.index }}
+            </td>
+            <td>
+              <span class="url-cell" title="{{ item.url }}">{{ item.url }}</span>
+            </td>
+            <td>
+              <span class="risk-pill {{ item.risk_color }}">
+                {{ item.risk_icon }} {{ item.risk_level }}
+              </span>
+            </td>
+            <td>
+              <div style="min-width:100px">
+                <div class="d-flex justify-content-between mb-1" style="font-size:0.78rem">
+                  <span class="mono" style="color:var(--accent-cyan)">{{ item.confidence_pct }}%</span>
+                </div>
+                <div class="conf-bar">
+                  <div class="conf-bar-fill {{ item.risk_color }}"
+                       data-width="{{ item.confidence_pct }}%"
+                       style="width:0%">
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td style="color:var(--text-muted);font-size:0.82rem;white-space:nowrap">
+              {{ item.checked_at }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

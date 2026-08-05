@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Model Information — PhishGuard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+  <!-- Header -->
+  <div class="mb-5 animate-in">
+    <div class="hero-badge" style="margin-bottom:1rem">
+      <i class="bi bi-bar-chart-fill"></i> Model Info
+    </div>
+    <h1 style="font-size:2.2rem;font-weight:800;letter-spacing:-0.03em" class="mb-2">
+      Model <span class="gradient-text">Performance</span>
+    </h1>
+    <p class="text-secondary" style="max-width:560px">
+      Evaluation metrics for the trained Voting Ensemble (Random Forest + Gradient Boosting).
+    </p>
+  </div>
+
+  <!-- ── Metrics grid ──────────────────────────────────────────────── -->
+  {% if metrics %}
+  <div class="row g-3 mb-5 animate-in-delay-1">
+    {% set metric_display = [
+      ('accuracy',  'Accuracy',  '🎯'),
+      ('precision', 'Precision', '🔬'),
+      ('recall',    'Recall',    '📡'),
+      ('f1_score',  'F1 Score',  '⚖️'),
+      ('roc_auc',   'ROC-AUC',   '📈'),
+    ] %}
+    {% for key, label, icon in metric_display %}
+    {% if metrics.get(key) is not none %}
+    <div class="col-6 col-md-4 col-lg-2-custom">
+      <div class="metric-card">
+        <div style="font-size:1.6rem;margin-bottom:0.5rem">{{ icon }}</div>
+        <div class="metric-value">{{ "%.1f"|format(metrics[key] * 100) }}%</div>
+        <div class="metric-label">{{ label }}</div>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    {% if metrics.get('cv_f1_mean') %}
+    <div class="col-6 col-md-4">
+      <div class="metric-card">
+        <div style="font-size:1.6rem;margin-bottom:0.5rem">🔁</div>
+        <div class="metric-value">{{ "%.1f"|format(metrics.cv_f1_mean * 100) }}%</div>
+        <div class="metric-label">CV F1 (5-fold)</div>
+        {% if metrics.get('cv_f1_std') %}
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
+          ± {{ "%.1f"|format(metrics.cv_f1_std * 100) }}%
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Training info -->
+  <div class="row g-3 mb-5 animate-in-delay-2">
+    {% if metrics.get('train_size') %}
+    <div class="col-sm-4">
+      <div class="glass-card">
+        <div class="glass-card-inner text-center py-3">
+          <div style="font-size:1.6rem;font-weight:800;color:var(--accent-cyan)">{{ metrics.train_size | int }}</div>
+          <div class="metric-label">Training Samples</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% if metrics.get('test_size') %}
+    <div class="col-sm-4">
+      <div class="glass-card">
+        <div class="glass-card-inner text-center py-3">
+          <div style="font-size:1.6rem;font-weight:800;color:var(--accent-purple)">{{ metrics.test_size | int }}</div>
+          <div class="metric-label">Test Samples</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% if metrics.get('n_features') %}
+    <div class="col-sm-4">
+      <div class="glass-card">
+        <div class="glass-card-inner text-center py-3">
+          <div style="font-size:1.6rem;font-weight:800;color:var(--accent-green)">{{ metrics.n_features }}</div>
+          <div class="metric-label">Features Used</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% else %}
+  <!-- Model not trained -->
+  <div class="glass-card mb-5 animate-in-delay-1">
+    <div class="glass-card-inner text-center py-5">
+      <p style="font-size:2.5rem;margin-bottom:0.75rem">🤖</p>
+      <h5 class="text-secondary">Model not trained yet</h5>
+      <p class="text-muted" style="font-size:0.88rem;max-width:400px;margin:0 auto 1.5rem">
+        Run the training pipeline to generate model metrics.
+      </p>
+      <pre style="text-align:left;max-width:300px;margin:0 auto">python ml/trainer.py</pre>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Architecture overview ─────────────────────────────────────── -->
+  <div class="section-title animate-in">Model Architecture</div>
+  <div class="row g-4 mb-5 animate-in-delay-1">
+    <div class="col-md-6">
+      <div class="glass-card h-100">
+        <div class="glass-card-inner">
+          <h5 style="font-weight:700;margin-bottom:1rem">
+            <span style="color:var(--accent-cyan)">🌲</span> Random Forest
+          </h5>
+          <ul class="text-secondary" style="font-size:0.88rem;padding-left:1.25rem">
+            <li>200 decision trees</li>
+            <li>Max features: sqrt (n_features)</li>
+            <li>Min samples split: 5</li>
+            <li>Class weight: balanced</li>
+            <li>Parallelised with n_jobs=-1</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="glass-card h-100">
+        <div class="glass-card-inner">
+          <h5 style="font-weight:700;margin-bottom:1rem">
+            <span style="color:var(--accent-purple)">📈</span> Gradient Boosting
+          </h5>
+          <ul class="text-secondary" style="font-size:0.88rem;padding-left:1.25rem">
+            <li>150 boosting stages</li>
+            <li>Learning rate: 0.08</li>
+            <li>Max depth: 5</li>
+            <li>Subsample: 0.8 (stochastic)</li>
+            <li>Robust to outliers</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Feature list ───────────────────────────────────────────────── -->
+  <div class="section-title animate-in">Extracted Features ({{ feature_names|length }})</div>
+  <div class="glass-card animate-in-delay-1">
+    <div class="glass-card-inner">
+      <div class="row g-2">
+        {% for name in feature_names %}
+        <div class="col-md-4 col-lg-3">
+          <div style="display:flex;align-items:center;gap:6px;padding:4px 0">
+            <span style="width:6px;height:6px;border-radius:50%;
+                         background:var(--accent-cyan);flex-shrink:0"></span>
+            <span class="text-secondary" style="font-family:var(--font-mono);font-size:0.78rem">
+              {{ name }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Decision thresholds ───────────────────────────────────────── -->
+  <div class="section-title mt-4 animate-in">Risk Classification Thresholds</div>
+  <div class="row g-3 animate-in-delay-1">
+    <div class="col-md-4">
+      <div class="indicator-card suspicious">
+        <span class="indicator-icon">🔴</span>
+        <div>
+          <p style="font-weight:700;font-size:0.9rem;margin:0;color:var(--accent-red)">High Risk</p>
+          <p class="text-secondary" style="font-size:0.82rem;margin:0">
+            Phishing probability ≥ 70%
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="indicator-card" style="border-left:3px solid var(--accent-yellow)">
+        <span class="indicator-icon">🟡</span>
+        <div>
+          <p style="font-weight:700;font-size:0.9rem;margin:0;color:var(--accent-yellow)">Suspicious</p>
+          <p class="text-secondary" style="font-size:0.82rem;margin:0">
+            Phishing probability 40–70%
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="indicator-card safe">
+        <span class="indicator-icon">🟢</span>
+        <div>
+          <p style="font-weight:700;font-size:0.9rem;margin:0;color:var(--accent-green)">Safe</p>
+          <p class="text-secondary" style="font-size:0.82rem;margin:0">
+            Phishing probability &lt; 40%
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
